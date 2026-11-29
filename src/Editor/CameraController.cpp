@@ -9,6 +9,7 @@
 CameraController::CameraController(const glm::vec3 &position)
 {
     mCamera = Tungsten::Engine::MainCamera;
+    mCamera->SetPosition(position);
 }
 
 void CameraController::Update() {

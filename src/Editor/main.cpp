@@ -56,6 +56,8 @@ void OnImGuiRender() {
     ImGui::Begin("Debug");
 
     ImGui::ColorPicker4("Color", &mat.Albedo.x);
+    auto pos = Tungsten::Engine::MainCamera->GetPosition();
+    ImGui::InputFloat3("Cam Position", &pos.x);
 
     ImGui::End();
 

@@ -6,7 +6,6 @@
 
 #include "imgui.h"
 
-
 using namespace TungstenEditor;
 
 TerrainNodePanel::TerrainNodePanel()
@@ -18,7 +17,8 @@ void TerrainNodePanel::OnRender()
 {
     ImGui::Begin(GetName().c_str());
 
-
+    mNodeGraph.Update();
+    mNodeGraph.DrawNodes();
 
     ImGui::End();
 }

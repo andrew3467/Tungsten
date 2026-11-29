@@ -11,7 +11,7 @@
 TungstenEditor::ViewportPanel::ViewportPanel()
 {
     mFramebufferOutput = Tungsten::Engine::Get().Assets().Get<Tungsten::Texture2D>("FramebufferOutput");
-    mCamController = std::make_unique<CameraController>(glm::vec3(0,0,-10));
+    mCamController = std::make_unique<CameraController>(glm::vec3(6,7,12));
 }
 
 void TungstenEditor::ViewportPanel::OnRender()
@@ -41,7 +41,7 @@ void TungstenEditor::ViewportPanel::OnRender()
 
 void TungstenEditor::ViewportPanel::OnUpdate()
 {
-    if (mIsFocused)
+    if (mIsFocused || mIsHovered)
     {
         mCamController->Update();
     }

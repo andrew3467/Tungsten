@@ -5,6 +5,8 @@
 
 #pragma once
 #include "EditorPanel.h"
+#include "Editor/NodeGraph/NodeGraph.h"
+#include "Editor/NodeGraph/Nodes.h"
 
 namespace TungstenEditor
 {
@@ -19,9 +21,8 @@ namespace TungstenEditor
         std::string GetName() const override;
 
 
-
     private:
-
+        NodeGraph mNodeGraph;
     };
 }
 

@@ -24,7 +24,7 @@ namespace Tungsten
         Logger::Init();
         Time::Init();
 
-        mWindow = std::make_shared<Window>(WindowProps(1280, 720, title));
+        mWindow = std::make_shared<Window>(WindowProps(1920, 1080, title));
 
 
         Renderer::Init();
