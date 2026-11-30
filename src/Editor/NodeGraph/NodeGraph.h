@@ -30,9 +30,14 @@ namespace TungstenEditor
         void Update();
 
         void DrawNodes();
-        void DrawNode(const std::unique_ptr<BaseNode>& node, ImDrawList* drawList);
+        void DrawNode(const std::unique_ptr<BaseNode>& node, ImDrawList* drawList, ImVec2 canvasPos);
+
 
     private:
+        Pin* GetPinFromID(Tungsten::UUID id);
+
+        void DrawNodeConnection(const Connection &connection, ImDrawList* drawList);
+
         static ImVec2 GraphToScreen(ImVec2 graphPos, ImVec2 canvasPos, ImVec2 canvasOffset, float zoom);
         static ImVec2 ScreenToGraph(ImVec2 screenPos, ImVec2 canvasPos, ImVec2 canvasOffset, float zoom);
 

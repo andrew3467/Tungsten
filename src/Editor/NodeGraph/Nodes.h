@@ -18,10 +18,12 @@ namespace TungstenEditor
         Noise,
 
 
+        Output,
+
         None
     };
 
-    enum class PinType
+    enum class PinDataType
     {
         Float,
         Integer,
@@ -34,12 +36,30 @@ namespace TungstenEditor
         None
     };
 
+    enum class PinDirection
+    {
+        IN,
+        OUT,
+
+        None
+    };
+
+    enum class PinKind
+    {
+        Data,
+        Parameter
+    };
+
     struct Pin
     {
         Tungsten::UUID ID;
         std::string Name;
 
-        PinType Type;
+        ImVec2 Position;
+
+        PinDirection Direction;
+        PinKind Kind;
+        PinDataType Type;
     };
 
     struct Connection
@@ -76,6 +96,23 @@ namespace TungstenEditor
           Type(type)
         {}
 
+        void AddPin(const Pin& pin)
+        {
+            switch (pin.Direction)
+            {
+                case PinDirection::IN:
+                    Inputs.emplace_back(pin); break;
+                case PinDirection::OUT:
+                    Outputs.emplace_back(pin); break;
+
+
+
+
+                case PinDirection::None:
+                    break;
+            }
+        }
+
         virtual void DrawContent() {}
         virtual ~BaseNode() = default;
     };
@@ -96,7 +133,34 @@ namespace TungstenEditor
         NodeType type
     )
         : BaseNode(std::move(name), position, size, type)
-        {}
+        {
+            AddPin({
+                .ID = Tungsten::UUID(),
+                .Name = "Frequency",
+                .Position = ImVec2(0, 0),
+                .Direction = PinDirection::IN,
+                .Kind = PinKind::Parameter,
+                .Type = PinDataType::Float});
+
+
+            AddPin({
+                .ID = Tungsten::UUID(),
+                .Name = "Octaves",
+                .Position = ImVec2(0, 0),
+                .Direction = PinDirection::IN,
+                .Kind = PinKind::Parameter,
+                .Type = PinDataType::Integer
+                });
+
+            AddPin({
+               .ID = Tungsten::UUID(),
+               .Name = "HeightMap",
+               .Position = ImVec2(0,0),
+               .Direction = PinDirection::OUT,
+               .Kind = PinKind::Data,
+               .Type = PinDataType::HeightMap
+            });
+        }
 
         NoiseSettings NoiseSettings;
 
@@ -115,6 +179,33 @@ namespace TungstenEditor
                 1,
                 12
             );
+        }
+    };
+
+
+    struct OutputNode : BaseNode
+    {
+        OutputNode(std::string name,
+        ImVec2 position,
+        ImVec2 size,
+        NodeType type
+    )
+        : BaseNode(std::move(name), position, size, type)
+        {
+            AddPin({
+               .ID = Tungsten::UUID(),
+               .Name = "HeightMap",
+               .Position = ImVec2(0,0),
+               .Direction = PinDirection::IN,
+               .Kind = PinKind::Data,
+               .Type = PinDataType::HeightMap
+            });
+        }
+
+
+        void DrawContent() override
+        {
+
         }
     };
 

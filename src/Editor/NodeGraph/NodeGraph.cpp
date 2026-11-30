@@ -6,12 +6,23 @@
 
 namespace TungstenEditor
 {
+    static Connection TestConnection;
+
     NodeGraph::NodeGraph()
     {
         mNodes.push_back(std::make_unique<NoiseSettingsNode>("Terrain Noise",
             ImVec2(200, 200),
             ImVec2(220, 150),
             NodeType::Noise));
+
+        mNodes.push_back(std::make_unique<OutputNode>("Final Result",
+            ImVec2(600, 200),
+            ImVec2(220, 150),
+            NodeType::Output));
+
+
+        TestConnection.StartPin = mNodes[0]->Outputs[0].ID;
+        TestConnection.EndPin = mNodes[1]->Inputs[0].ID;
     }
 
     void NodeGraph::Update()
@@ -19,16 +30,25 @@ namespace TungstenEditor
         if (!ImGui::IsWindowHovered()) return;
 
         ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-        if (ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Left) && !mEditorState.IsDraggingNode)
         {
             ImVec2 delta = ImGui::GetIO().MouseDelta;
 
             mCanvasOffset.x += delta.x / mZoom;
             mCanvasOffset.y += delta.y / mZoom;
+
+            mEditorState.IsPanning = true;
+            mEditorState.LastMousePosition = GraphToScreen(ImGui::GetMousePos(), canvasPos, mCanvasOffset, mZoom);
+        }
+        else
+        {
+            mEditorState.IsDraggingNode = false;
+            mEditorState.IsPanning = false;
+            mEditorState.LastMousePosition = ImVec2(0,0);
+            mEditorState.DragStart = ImVec2(0,0);
         }
 
         float scroll = ImGui::GetIO().MouseWheel;
-
         if (scroll != 0.0f)
         {
             ImVec2 mousePos = ImGui::GetIO().MousePos;
@@ -81,21 +101,18 @@ namespace TungstenEditor
         //Draw each node
         for (auto& node : mNodes)
         {
-            DrawNode(node, drawList);
-
-            if (node->ID == mEditorState.SelectedNode)
-                TUNGSTEN_INFO("Selected Node: {0}",static_cast<uint32_t>( mEditorState.SelectedNode));
+            DrawNode(node, drawList, canvasPos);
         }
+
+        DrawNodeConnection(TestConnection, drawList);
 
         drawList->PopClipRect();
     }
 
-    void NodeGraph::DrawNode(const std::unique_ptr<BaseNode>& node, ImDrawList* drawList)
+    void NodeGraph::DrawNode(const std::unique_ptr<BaseNode>& node, ImDrawList* drawList, ImVec2 canvasPos)
     {
-        ImVec2 canvasPos = ImGui::GetCursorScreenPos();
         ImVec2 screenPos = GraphToScreen(node->Position, canvasPos, mCanvasOffset, mZoom);
         ImVec2 screenSize(node->Size.x * mZoom, node->Size.y * mZoom);
-
 
         drawList->AddRectFilled(
         screenPos,
@@ -118,6 +135,83 @@ namespace TungstenEditor
             node->Name.c_str()
         );
 
+        //Draw node I/O pins
+        const float pinSpacing = 25.0f * mZoom;
+        const float pinStartY = screenPos.y + 45.0f * mZoom;
+        constexpr float PIN_SIZE = 5.0f;
+
+        float fontSize = 18.0f * mZoom;
+
+        for (int i = 0; i < node->Inputs.size(); i++)
+        {
+            if (node->Inputs[i].Kind != PinKind::Data) continue;
+
+            ImVec2 pinPos = {
+                screenPos.x,
+                pinStartY + i * pinSpacing
+            };
+            node->Inputs[i].Position = pinPos;
+
+            drawList->AddCircleFilled(
+                pinPos,
+                PIN_SIZE,
+                IM_COL32(0, 0, 255, 255)
+            );
+
+            ImVec2 textSize = ImGui::GetFont()->CalcTextSizeA(
+                fontSize,
+                FLT_MAX,
+                0.0f,
+            node->Inputs[i].Name.c_str()
+            );
+
+            drawList->AddText(
+            ImGui::GetFont(),
+            fontSize,
+            ImVec2(
+                pinPos.x - textSize.x - 5.0f,
+                pinPos.y - textSize.y / 2.0f - 10.0f
+            ),
+            IM_COL32(255, 255, 255, 255),
+            node->Inputs[i].Name.c_str()
+            );
+        }
+
+        for (int i = 0; i < node->Outputs.size(); i++)
+        {
+            if (node->Outputs[i].Kind != PinKind::Data) continue;
+
+            ImVec2 pinPos = {
+                screenPos.x + screenSize.x,
+                pinStartY + i * pinSpacing
+            };
+            node->Outputs[i].Position = pinPos;
+
+            drawList->AddCircleFilled(
+                            pinPos,
+                            PIN_SIZE,
+                            IM_COL32(0, 255, 0, 255)
+                        );
+
+            ImVec2 textSize = ImGui::GetFont()->CalcTextSizeA(
+                fontSize,
+                FLT_MAX,
+                0.0f,
+            node->Outputs[i].Name.c_str()
+            );
+
+            drawList->AddText(
+            ImGui::GetFont(),
+            fontSize,
+            ImVec2(
+                pinPos.x + textSize.x / 2.0f - 20.0f,
+                pinPos.y - textSize.y / 2.0f - 10.0f
+            ),
+            IM_COL32(255, 255, 255, 255),
+            node->Outputs[i].Name.c_str()
+            );
+        }
+
 
         ImGui::SetCursorScreenPos(screenPos);
         ImGui::InvisibleButton(
@@ -132,7 +226,27 @@ namespace TungstenEditor
         //Node Dragging
         if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
         {
+            //Set drag state
+            if (mEditorState.SelectedNode == node->ID && !mEditorState.IsPanning)
+            {
+                if (!mEditorState.IsDraggingNode)
+                {
+                    mEditorState.DragStart = ScreenToGraph(ImGui::GetMousePos(), canvasPos, mCanvasOffset, mZoom);
+                    mEditorState.LastMousePosition = mEditorState.DragStart;
+                    mEditorState.IsDraggingNode = true;
+                }
 
+                ImVec2 curMousePos = ScreenToGraph(ImGui::GetMousePos(), canvasPos, mCanvasOffset, mZoom);
+                ImVec2 moveDelta = {
+                    curMousePos.x - mEditorState.LastMousePosition.x,
+                    curMousePos.y - mEditorState.LastMousePosition.y
+                };
+
+                node->Position.x += moveDelta.x;
+                node->Position.y += moveDelta.y;
+
+                mEditorState.LastMousePosition = curMousePos;
+            }
         }
 
         ImGui::SetCursorScreenPos({
@@ -157,6 +271,45 @@ namespace TungstenEditor
         ImGui::PopID();
     }
 
+    Pin * NodeGraph::GetPinFromID(Tungsten::UUID id)
+    {
+        for (auto& node : mNodes)
+        {
+            for (auto& pin : node->Inputs)
+            {
+                if (pin.ID == id) return &pin;
+            }
+
+            for (auto& pin : node->Outputs)
+            {
+                if (pin.ID == id) return &pin;
+            }
+        }
+
+        return nullptr;
+    }
+
+    void NodeGraph::DrawNodeConnection(const Connection &connection, ImDrawList* drawList)
+    {
+        const ImVec2 startPos = GetPinFromID(connection.StartPin)->Position;
+        const ImVec2 endPos = GetPinFromID(connection.EndPin)->Position;
+
+        drawList->AddBezierCubic(
+            startPos,
+            ImVec2(
+                startPos.x + 100.0f,
+                startPos.y
+            ),
+            ImVec2(
+                endPos.x - 100.0f,
+                endPos.y
+            ),
+            endPos,
+            IM_COL32(0, 255, 255, 255),
+            2.0f
+        );
+    }
+
     ImVec2 NodeGraph::GraphToScreen(ImVec2 graphPos, ImVec2 canvasPos, ImVec2 canvasOffset, float zoom)
     {
         return {
@@ -168,8 +321,8 @@ namespace TungstenEditor
     ImVec2 NodeGraph::ScreenToGraph(ImVec2 screenPos, ImVec2 canvasPos, ImVec2 canvasOffset, float zoom)
     {
         return {
-            (screenPos.x - canvasPos.x) / zoom - canvasPos.x,
-            (screenPos.y - canvasPos.y) / zoom - canvasPos.y
+            (screenPos.x - canvasPos.x) / zoom - canvasOffset.x,
+            (screenPos.y - canvasPos.y) / zoom - canvasOffset.y
         };
     }
 
