@@ -5,14 +5,25 @@
 
 #pragma once
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "imgui.h"
 #include "Tungsten.h"
+#include "Editor/Generator/TerrainTypes.h"
 
 
 namespace TungstenEditor
 {
+    using NodeValues = std::variant<
+        float,
+        int,
+        bool,
+        glm::vec2,
+        glm::vec3,
+        Tungsten::HeightMap
+    >;
+
     enum class NodeType
     {
         Noise,
@@ -53,6 +64,8 @@ namespace TungstenEditor
     struct Pin
     {
         Tungsten::UUID ID;
+        Tungsten::UUID NodeID;
+
         std::string Name;
 
         ImVec2 Position;
@@ -114,6 +127,8 @@ namespace TungstenEditor
         }
 
         virtual void DrawContent() {}
+        virtual void Evaluate() {}
+
         virtual ~BaseNode() = default;
     };
 
@@ -136,6 +151,7 @@ namespace TungstenEditor
         {
             AddPin({
                 .ID = Tungsten::UUID(),
+                .NodeID = ID,
                 .Name = "Frequency",
                 .Position = ImVec2(0, 0),
                 .Direction = PinDirection::IN,
@@ -145,6 +161,7 @@ namespace TungstenEditor
 
             AddPin({
                 .ID = Tungsten::UUID(),
+                .NodeID = ID,
                 .Name = "Octaves",
                 .Position = ImVec2(0, 0),
                 .Direction = PinDirection::IN,
@@ -154,6 +171,7 @@ namespace TungstenEditor
 
             AddPin({
                .ID = Tungsten::UUID(),
+               .NodeID = ID,
                .Name = "HeightMap",
                .Position = ImVec2(0,0),
                .Direction = PinDirection::OUT,
@@ -180,6 +198,11 @@ namespace TungstenEditor
                 12
             );
         }
+
+        void Evaluate() override
+        {
+            
+        }
     };
 
 
@@ -194,6 +217,7 @@ namespace TungstenEditor
         {
             AddPin({
                .ID = Tungsten::UUID(),
+               .NodeID = ID,
                .Name = "HeightMap",
                .Position = ImVec2(0,0),
                .Direction = PinDirection::IN,
@@ -204,6 +228,11 @@ namespace TungstenEditor
 
 
         void DrawContent() override
+        {
+
+        }
+
+        void Evaluate() override
         {
 
         }

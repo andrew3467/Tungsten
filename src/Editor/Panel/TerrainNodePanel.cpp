@@ -5,6 +5,7 @@
 #include "TerrainNodePanel.h"
 
 #include "imgui.h"
+#include "Editor/NodeGraph/NodeGraphEvaluator.h"
 
 using namespace TungstenEditor;
 
@@ -25,7 +26,7 @@ void TerrainNodePanel::OnRender()
 
 void TerrainNodePanel::OnUpdate()
 {
-
+    NodeGraphEvaluator::GenerateExecutionOrder(mNodeGraph);
 }
 
 std::string TerrainNodePanel::GetName() const

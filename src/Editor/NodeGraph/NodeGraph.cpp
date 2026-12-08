@@ -6,7 +6,6 @@
 
 namespace TungstenEditor
 {
-    static Connection TestConnection;
 
     NodeGraph::NodeGraph()
     {
@@ -21,8 +20,7 @@ namespace TungstenEditor
             NodeType::Output));
 
 
-        TestConnection.StartPin = mNodes[0]->Outputs[0].ID;
-        TestConnection.EndPin = mNodes[1]->Inputs[0].ID;
+        AddNodeConnection(mNodes[0]->Outputs[0], mNodes[1]->Inputs[0]);
     }
 
     void NodeGraph::Update()
@@ -104,7 +102,8 @@ namespace TungstenEditor
             DrawNode(node, drawList, canvasPos);
         }
 
-        DrawNodeConnection(TestConnection, drawList);
+        for (auto& connection : mNodeConnections)
+            DrawNodeConnection(connection, drawList);
 
         drawList->PopClipRect();
     }
@@ -271,7 +270,7 @@ namespace TungstenEditor
         ImGui::PopID();
     }
 
-    Pin * NodeGraph::GetPinFromID(Tungsten::UUID id)
+    Pin* NodeGraph::GetPinFromID(const Tungsten::UUID id) const
     {
         for (auto& node : mNodes)
         {
@@ -289,7 +288,38 @@ namespace TungstenEditor
         return nullptr;
     }
 
-    void NodeGraph::DrawNodeConnection(const Connection &connection, ImDrawList* drawList)
+    BaseNode* NodeGraph::GetNodeFromID(Tungsten::UUID uuid) const
+    {
+        for (auto& node : mNodes)
+        {
+            if (node->ID == uuid) return node.get();
+        }
+
+        TUNGSTEN_ERROR("TUNGSTEN::EDITOR: Attempted to fetch node from invalid ID");
+        return nullptr;
+    }
+
+    BaseNode* NodeGraph::GetNodeFromPin(Tungsten::UUID pinID) const
+    {
+        Pin* pin = GetPinFromID(pinID);
+        if (!pin)
+        {
+            TUNGSTEN_ERROR("TUNGSTEN::EDITOR: Attempted to fetch pin from invalid ID");
+            return nullptr;
+        }
+
+        return GetNodeFromID(pin->NodeID);
+    }
+
+    void NodeGraph::AddNodeConnection(const Pin &start, const Pin &end)
+    {
+        Connection connection;
+        connection.StartPin = start.ID;
+        connection.EndPin = end.ID;
+        mNodeConnections.push_back(connection);
+    }
+
+    void NodeGraph::DrawNodeConnection(const Connection &connection, ImDrawList* drawList) const
     {
         const ImVec2 startPos = GetPinFromID(connection.StartPin)->Position;
         const ImVec2 endPos = GetPinFromID(connection.EndPin)->Position;

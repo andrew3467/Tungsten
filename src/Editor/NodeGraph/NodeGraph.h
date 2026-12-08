@@ -32,11 +32,18 @@ namespace TungstenEditor
         void DrawNodes();
         void DrawNode(const std::unique_ptr<BaseNode>& node, ImDrawList* drawList, ImVec2 canvasPos);
 
+        const std::vector<std::unique_ptr<BaseNode>>& GetNodes() const { return mNodes; }
+        const std::vector<Connection>& GetConnections() const { return mNodeConnections; }
+
+        Pin* GetPinFromID(Tungsten::UUID id) const;
+
+        BaseNode* GetNodeFromID(Tungsten::UUID uuid) const;
+        BaseNode* GetNodeFromPin(Tungsten::UUID pinID) const;
 
     private:
-        Pin* GetPinFromID(Tungsten::UUID id);
 
-        void DrawNodeConnection(const Connection &connection, ImDrawList* drawList);
+        void AddNodeConnection(const Pin& start, const Pin& end);
+        void DrawNodeConnection(const Connection &connection, ImDrawList* drawList) const;
 
         static ImVec2 GraphToScreen(ImVec2 graphPos, ImVec2 canvasPos, ImVec2 canvasOffset, float zoom);
         static ImVec2 ScreenToGraph(ImVec2 screenPos, ImVec2 canvasPos, ImVec2 canvasOffset, float zoom);
@@ -45,6 +52,7 @@ namespace TungstenEditor
 
     private:
         std::vector<std::unique_ptr<BaseNode>> mNodes;
+        std::vector<Connection> mNodeConnections;
         float mZoom = 0.75f;
 
         ImVec2 mCanvasOffset {0,0};
