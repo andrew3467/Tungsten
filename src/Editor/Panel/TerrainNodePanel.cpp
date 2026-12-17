@@ -21,12 +21,17 @@ void TerrainNodePanel::OnRender()
     mNodeGraph.Update();
     mNodeGraph.DrawNodes();
 
+    if(ImGui::Button("Evaluate"))
+    {
+        NodeGraphEvaluator::Evaluate(mNodeGraph);
+    }
+
     ImGui::End();
 }
 
 void TerrainNodePanel::OnUpdate()
 {
-    NodeGraphEvaluator::GenerateExecutionOrder(mNodeGraph);
+    
 }
 
 std::string TerrainNodePanel::GetName() const

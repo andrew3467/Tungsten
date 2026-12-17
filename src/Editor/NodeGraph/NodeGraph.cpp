@@ -4,6 +4,8 @@
 
 #include "NodeGraph.h"
 
+#include "NodeGraphEvaluator.h"
+
 namespace TungstenEditor
 {
 

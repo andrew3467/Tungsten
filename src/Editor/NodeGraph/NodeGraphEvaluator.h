@@ -10,5 +10,5 @@ namespace TungstenEditor::NodeGraphEvaluator
 {
     std::vector<Tungsten::UUID> GenerateExecutionOrder(const NodeGraph& graph);
 
-    void Evaluate(NodeGraph& graph);
+    void Evaluate(const NodeGraph& graph);
 }

@@ -41,15 +41,28 @@ std::vector<Tungsten::UUID> NodeGraphEvaluator::GenerateExecutionOrder(const Nod
     while (!readyQueue.empty())
     {
         // 1. Get the next ready node.
+        const auto activeNode = readyQueue.front();
+        readyQueue.pop();
 
         // 2. Add it to execution order.
+        executionOrder.push_back(activeNode);
 
         // 3. Find every node that depends on it.
-
         // 4. Reduce those nodes' dependency counts.
+        for (const auto& connection : nodeConnections)
+        {
+            if (graph.GetNodeFromPin(connection.StartPin)->ID != activeNode) continue;
 
-        // 5. If a dependency count reaches zero,
-        //    add that node to the queue.
+            const auto receivingNode = graph.GetNodeFromPin(connection.EndPin)->ID;
+            inDegree[receivingNode]--;
+
+            // 5. If a dependency count reaches zero,
+            //    add that node to the queue.
+            if (inDegree[receivingNode] == 0)
+            {
+                readyQueue.push(receivingNode);
+            }
+        }
     }
 
 
@@ -61,7 +74,14 @@ std::vector<Tungsten::UUID> NodeGraphEvaluator::GenerateExecutionOrder(const Nod
     return executionOrder;
 }
 
-void NodeGraphEvaluator::Evaluate(NodeGraph& graph)
+void NodeGraphEvaluator::Evaluate(const NodeGraph& graph)
 {
+    const auto evaluationOrder = GenerateExecutionOrder(graph);
 
+    for (auto& curNodeID : evaluationOrder)
+    {
+        const auto& node = graph.GetNodeFromID(curNodeID);
+
+        
+    }
 }

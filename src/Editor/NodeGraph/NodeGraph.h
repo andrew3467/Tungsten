@@ -32,6 +32,8 @@ namespace TungstenEditor
         void DrawNodes();
         void DrawNode(const std::unique_ptr<BaseNode>& node, ImDrawList* drawList, ImVec2 canvasPos);
 
+        void Evaluate();
+
         const std::vector<std::unique_ptr<BaseNode>>& GetNodes() const { return mNodes; }
         const std::vector<Connection>& GetConnections() const { return mNodeConnections; }
 
